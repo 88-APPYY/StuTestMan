@@ -141,6 +141,48 @@
     .stat-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
     .stat-value { font-size: 36px; font-weight: bold; color: #667eea; }
     .stat-label { color: #7f8c8d; margin-top: 5px; }
+    
+    .skeleton-card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    
+    .skeleton-value {
+      width: 80px;
+      height: 43px;
+      margin: 0 auto 5px auto;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    
+    .skeleton-label {
+      width: 60px;
+      height: 17px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -243,26 +285,49 @@
         </div>
 
         <div v-if="activeMenu === 'dashboard'">
-          <div v-if="loading.dashboard" class="page-loading">
-            <div class="small-spinner"></div>
-            <span>加载统计数据...</span>
-          </div>
-          <div v-else class="stats-grid">
-            <div class="stat-card" v-if="currentUser.role === 'admin'">
-              <div class="stat-value">{{ stats.totalUsers }}</div>
-              <div class="stat-label">总用户数</div>
+          <div class="stats-grid">
+            <div v-if="currentUser.role === 'admin'" :key="'users-card'">
+              <div v-if="dataLoaded.users" class="stat-card fade-in">
+                <div class="stat-value">{{ stats.totalUsers }}</div>
+                <div class="stat-label">总用户数</div>
+              </div>
+              <div v-else class="skeleton-card">
+                <div class="skeleton-value"></div>
+                <div class="skeleton-label"></div>
+              </div>
             </div>
-            <div class="stat-card">
-              <div class="stat-value">{{ stats.totalTopics }}</div>
-              <div class="stat-label">课题总数</div>
+            
+            <div :key="'topics-card'">
+              <div v-if="dataLoaded.topics" class="stat-card fade-in">
+                <div class="stat-value">{{ stats.totalTopics }}</div>
+                <div class="stat-label">课题总数</div>
+              </div>
+              <div v-else class="skeleton-card">
+                <div class="skeleton-value"></div>
+                <div class="skeleton-label"></div>
+              </div>
             </div>
-            <div class="stat-card">
-              <div class="stat-value">{{ stats.totalSelections }}</div>
-              <div class="stat-label">已选题数</div>
+            
+            <div :key="'selections-card'">
+              <div v-if="dataLoaded.selections" class="stat-card fade-in">
+                <div class="stat-value">{{ stats.totalSelections }}</div>
+                <div class="stat-label">已选题数</div>
+              </div>
+              <div v-else class="skeleton-card">
+                <div class="skeleton-value"></div>
+                <div class="skeleton-label"></div>
+              </div>
             </div>
-            <div class="stat-card" v-if="currentUser.role === 'teacher'">
-              <div class="stat-value">{{ stats.pendingProgresses }}</div>
-              <div class="stat-label">待审核进度</div>
+            
+            <div v-if="currentUser.role === 'teacher'" :key="'progresses-card'">
+              <div v-if="dataLoaded.progresses" class="stat-card fade-in">
+                <div class="stat-value">{{ stats.pendingProgresses }}</div>
+                <div class="stat-label">待审核进度</div>
+              </div>
+              <div v-else class="skeleton-card">
+                <div class="skeleton-value"></div>
+                <div class="skeleton-label"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -915,6 +980,15 @@
           totalSelections: 0,
           pendingProgresses: 0
         });
+        
+        const dataLoaded = ref({
+          users: false,
+          classes: false,
+          topics: false,
+          selections: false,
+          progresses: false,
+          scores: false
+        });
 
         const showAddUserModal = ref(false);
         const showAddClassModal = ref(false);
@@ -1029,6 +1103,15 @@
           students.value = [];
           myTopics.value = [];
           mySelection.value = null;
+          
+          dataLoaded.value = {
+            users: false,
+            classes: false,
+            topics: false,
+            selections: false,
+            progresses: false,
+            scores: false
+          };
         };
 
         const resetUserForm = () => {
@@ -1065,6 +1148,7 @@
             teachers.value = data.filter(u => u.role === 'teacher');
             students.value = data.filter(u => u.role === 'student');
             stats.value.totalUsers = data.length;
+            dataLoaded.value.users = true;
           } catch (error) {
             console.error('加载用户失败:', error);
           } finally {
@@ -1078,6 +1162,7 @@
           loading.value.classes = true;
           try {
             classes.value = await apiGet(`${API_BASE}/classes`, {}, !force);
+            dataLoaded.value.classes = true;
           } catch (error) {
             console.error('加载班级失败:', error);
           } finally {
@@ -1099,6 +1184,7 @@
             topics.value = data;
             myTopics.value = data;
             stats.value.totalTopics = data.length;
+            dataLoaded.value.topics = true;
           } catch (error) {
             console.error('加载课题失败:', error);
           } finally {
@@ -1118,6 +1204,8 @@
             if (currentUser.value?.role === 'student') {
               mySelection.value = data.find(s => s.student_id === currentUser.value.id && ['pending', 'approved'].includes(s.status)) || null;
             }
+            
+            dataLoaded.value.selections = true;
           } catch (error) {
             console.error('加载选题失败:', error);
           } finally {
@@ -1138,6 +1226,7 @@
             const data = await apiGet(`${API_BASE}/progresses`, params, !force);
             progresses.value = data;
             stats.value.pendingProgresses = data.filter(p => p.status === 'pending').length;
+            dataLoaded.value.progresses = true;
           } catch (error) {
             console.error('加载进度失败:', error);
           } finally {
@@ -1156,6 +1245,7 @@
             }
             
             scores.value = await apiGet(`${API_BASE}/scores`, params, !force);
+            dataLoaded.value.scores = true;
           } catch (error) {
             console.error('加载成绩失败:', error);
           } finally {
@@ -1167,19 +1257,19 @@
           if (loading.value.dashboard) return;
           
           loading.value.dashboard = true;
+          
           try {
-            const promises = [];
-            
             if (currentUser.value.role === 'admin') {
-              promises.push(loadUsers());
-              promises.push(loadClasses());
+              loadUsers();
+              loadClasses();
             }
             
-            promises.push(loadTopics());
-            promises.push(loadSelections());
-            promises.push(loadProgresses());
+            loadTopics();
+            loadSelections();
             
-            await Promise.all(promises);
+            if (currentUser.value.role === 'teacher') {
+              loadProgresses();
+            }
           } catch (error) {
             console.error('加载仪表盘数据失败:', error);
           } finally {
@@ -1531,6 +1621,7 @@
           myTopics,
           mySelection,
           stats,
+          dataLoaded,
           showAddUserModal,
           showAddClassModal,
           showAddTopicModal,
