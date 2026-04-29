@@ -34,7 +34,6 @@ router.post('/', (req, res) => {
   }
 
   const result = db.prepare('INSERT INTO classes (class_name) VALUES (?)').run(class_name);
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '班级创建成功' });
 });
 
@@ -59,7 +58,6 @@ router.put('/:id', (req, res) => {
     return res.status(404).json({ message: '班级不存在' });
   }
   
-  db.save();
   res.json({ message: '班级更新成功' });
 });
 
@@ -73,7 +71,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '班级不存在' });
   }
   
-  db.save();
   res.json({ message: '班级删除成功' });
 });
 

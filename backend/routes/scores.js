@@ -90,7 +90,6 @@ router.post('/', (req, res) => {
     total_score
   );
 
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '评分创建成功' });
 });
 
@@ -140,7 +139,6 @@ router.put('/:id', (req, res) => {
 
   db.prepare(query).run(...params);
   
-  db.save();
   res.json({ message: '评分更新成功' });
 });
 
@@ -154,7 +152,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '评分记录不存在' });
   }
   
-  db.save();
   res.json({ message: '评分删除成功' });
 });
 

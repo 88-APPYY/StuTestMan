@@ -56,7 +56,6 @@ router.post('/', (req, res) => {
     'INSERT INTO topics (title, description, teacher_id, max_students) VALUES (?, ?, ?, ?)'
   ).run(title, description || '', teacher_id, max_students || 1);
 
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '课题创建成功' });
 });
 
@@ -77,7 +76,6 @@ router.put('/:id', (req, res) => {
     return res.status(404).json({ message: '课题不存在' });
   }
   
-  db.save();
   res.json({ message: '课题更新成功' });
 });
 
@@ -91,7 +89,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '课题不存在' });
   }
   
-  db.save();
   res.json({ message: '课题删除成功' });
 });
 

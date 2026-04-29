@@ -57,8 +57,6 @@ router.post('/register', (req, res) => {
     'INSERT INTO users (username, password, name, role, class_name) VALUES (?, ?, ?, ?, ?)'
   ).run(username, hashedPassword, name, role, class_name || null);
 
-  db.save();
-
   const user = {
     id: result.lastInsertRowid,
     username,

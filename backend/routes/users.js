@@ -54,7 +54,6 @@ router.post('/', (req, res) => {
     'INSERT INTO users (username, password, name, role, class_name) VALUES (?, ?, ?, ?, ?)'
   ).run(username, hashedPassword, name, role, class_name || null);
 
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '用户创建成功' });
 });
 
@@ -86,7 +85,6 @@ router.put('/:id', (req, res) => {
     return res.status(404).json({ message: '用户不存在' });
   }
   
-  db.save();
   res.json({ message: '用户更新成功' });
 });
 
@@ -100,7 +98,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '用户不存在' });
   }
   
-  db.save();
   res.json({ message: '用户删除成功' });
 });
 

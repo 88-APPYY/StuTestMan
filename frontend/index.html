@@ -4,14 +4,69 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>学生毕设管理系统</title>
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <script src="./libs/vue.global.js"></script>
+  <script src="./libs/axios.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: #f5f5f5; }
     .app { min-height: 100vh; }
     
-    /* 登录页面 */
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+    
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .loading-text {
+      margin-left: 15px;
+      color: #667eea;
+      font-size: 16px;
+    }
+    
+    .page-loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+      color: #999;
+    }
+    
+    .page-loading .small-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 10px;
+    }
+    
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
     .login-page { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
     .login-container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); width: 400px; }
     .login-title { text-align: center; color: #333; margin-bottom: 30px; font-size: 24px; }
@@ -24,7 +79,6 @@
     .btn-primary:hover { background: #5a6fd6; }
     .error-message { color: #e74c3c; text-align: center; margin-top: 10px; font-size: 14px; }
     
-    /* 主界面 */
     .main-layout { display: flex; min-height: 100vh; }
     .sidebar { width: 220px; background: #2c3e50; color: white; padding: 20px 0; }
     .sidebar-header { padding: 20px; border-bottom: 1px solid #34495e; margin-bottom: 10px; }
@@ -42,7 +96,6 @@
     .btn-logout { padding: 8px 16px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; }
     .btn-logout:hover { background: #c0392b; }
     
-    /* 卡片 */
     .card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
     .card-title { font-size: 18px; color: #333; }
@@ -55,7 +108,6 @@
     .btn-warning { padding: 8px 16px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
     .btn-warning:hover { background: #e67e22; }
     
-    /* 表格 */
     .table { width: 100%; border-collapse: collapse; }
     .table th, .table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
     .table th { background: #f8f9fa; font-weight: 600; color: #333; }
@@ -67,7 +119,6 @@
     .status-rejected { background: #f8d7da; color: #721c24; }
     .status-completed { background: #e2e3f3; color: #563d7c; }
     
-    /* 模态框 */
     .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
     .modal { background: white; border-radius: 8px; padding: 20px; width: 500px; max-width: 90%; max-height: 90vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
@@ -77,18 +128,15 @@
     .btn-cancel { padding: 8px 16px; background: #95a5a6; color: white; border: none; border-radius: 4px; cursor: pointer; }
     .btn-cancel:hover { background: #7f8c8d; }
     
-    /* 表单 */
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; min-height: 100px; resize: vertical; }
     .form-group textarea:focus { outline: none; border-color: #667eea; }
     .form-group select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
     .form-group select:focus { outline: none; border-color: #667eea; }
     
-    /* 空状态 */
     .empty-state { text-align: center; padding: 40px; color: #999; }
     .empty-state-icon { font-size: 48px; margin-bottom: 15px; }
     
-    /* 统计卡片 */
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
     .stat-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
     .stat-value { font-size: 36px; font-weight: bold; color: #667eea; }
@@ -97,19 +145,25 @@
 </head>
 <body>
   <div id="app" class="app">
-    <!-- 登录页面 -->
+    <div v-if="globalLoading" class="loading-overlay">
+      <div class="spinner"></div>
+      <span class="loading-text">加载中...</span>
+    </div>
+
     <div v-if="!currentUser" class="login-page">
       <div class="login-container">
         <h2 class="login-title">学生毕设管理系统</h2>
         <div class="form-group">
           <label>用户名</label>
-          <input type="text" v-model="loginForm.username" placeholder="请输入用户名">
+          <input type="text" v-model="loginForm.username" placeholder="请输入用户名" :disabled="loginLoading">
         </div>
         <div class="form-group">
           <label>密码</label>
-          <input type="password" v-model="loginForm.password" placeholder="请输入密码" @keyup.enter="handleLogin">
+          <input type="password" v-model="loginForm.password" placeholder="请输入密码" @keyup.enter="handleLogin" :disabled="loginLoading">
         </div>
-        <button class="btn btn-primary" @click="handleLogin">登录</button>
+        <button class="btn btn-primary" @click="handleLogin" :disabled="loginLoading">
+          {{ loginLoading ? '登录中...' : '登录' }}
+        </button>
         <p v-if="loginError" class="error-message">{{ loginError }}</p>
         <div style="margin-top: 20px; font-size: 12px; color: #999; text-align: center;">
           <p>测试账号：</p>
@@ -120,68 +174,65 @@
       </div>
     </div>
 
-    <!-- 主界面 -->
     <div v-else class="main-layout">
-      <!-- 侧边栏 -->
       <div class="sidebar">
         <div class="sidebar-header">
           <h2>毕设管理系统</h2>
           <p>{{ getRoleName(currentUser.role) }}</p>
         </div>
         <div class="menu" v-if="currentUser.role === 'admin'">
-          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="activeMenu = 'dashboard'">
+          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="switchMenu('dashboard')">
             <span class="icon">📊</span> 仪表盘
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'users' }" @click="activeMenu = 'users'">
+          <div class="menu-item" :class="{ active: activeMenu === 'users' }" @click="switchMenu('users')">
             <span class="icon">👥</span> 用户管理
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'classes' }" @click="activeMenu = 'classes'">
+          <div class="menu-item" :class="{ active: activeMenu === 'classes' }" @click="switchMenu('classes')">
             <span class="icon">🏫</span> 班级管理
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="activeMenu = 'topics'">
+          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="switchMenu('topics')">
             <span class="icon">📚</span> 课题管理
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'selections' }" @click="activeMenu = 'selections'">
+          <div class="menu-item" :class="{ active: activeMenu === 'selections' }" @click="switchMenu('selections')">
             <span class="icon">📋</span> 选题审核
           </div>
         </div>
         <div class="menu" v-else-if="currentUser.role === 'teacher'">
-          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="activeMenu = 'dashboard'">
+          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="switchMenu('dashboard')">
             <span class="icon">📊</span> 仪表盘
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="activeMenu = 'topics'">
+          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="switchMenu('topics')">
             <span class="icon">📚</span> 我的课题
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'selections' }" @click="activeMenu = 'selections'">
+          <div class="menu-item" :class="{ active: activeMenu === 'selections' }" @click="switchMenu('selections')">
             <span class="icon">📋</span> 选题审核
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'progresses' }" @click="activeMenu = 'progresses'">
+          <div class="menu-item" :class="{ active: activeMenu === 'progresses' }" @click="switchMenu('progresses')">
             <span class="icon">📈</span> 进度审核
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'scores' }" @click="activeMenu = 'scores'">
+          <div class="menu-item" :class="{ active: activeMenu === 'scores' }" @click="switchMenu('scores')">
             <span class="icon">✏️</span> 成绩管理
           </div>
         </div>
         <div class="menu" v-else-if="currentUser.role === 'student'">
-          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="activeMenu = 'dashboard'">
+          <div class="menu-item" :class="{ active: activeMenu === 'dashboard' }" @click="switchMenu('dashboard')">
             <span class="icon">📊</span> 仪表盘
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="activeMenu = 'topics'">
+          <div class="menu-item" :class="{ active: activeMenu === 'topics' }" @click="switchMenu('topics')">
             <span class="icon">📚</span> 浏览课题
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'mySelection' }" @click="activeMenu = 'mySelection'">
+          <div class="menu-item" :class="{ active: activeMenu === 'mySelection' }" @click="switchMenu('mySelection')">
             <span class="icon">📋</span> 我的选题
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'progresses' }" @click="activeMenu = 'progresses'">
+          <div class="menu-item" :class="{ active: activeMenu === 'progresses' }" @click="switchMenu('progresses')">
             <span class="icon">📈</span> 进度提交
           </div>
-          <div class="menu-item" :class="{ active: activeMenu === 'scores' }" @click="activeMenu = 'scores'">
+          <div class="menu-item" :class="{ active: activeMenu === 'scores' }" @click="switchMenu('scores')">
             <span class="icon">📝</span> 我的成绩
           </div>
         </div>
       </div>
 
-      <!-- 内容区 -->
       <div class="content">
         <div class="header">
           <h1>{{ getPageTitle() }}</h1>
@@ -191,9 +242,12 @@
           </div>
         </div>
 
-        <!-- 仪表盘 -->
         <div v-if="activeMenu === 'dashboard'">
-          <div class="stats-grid">
+          <div v-if="loading.dashboard" class="page-loading">
+            <div class="small-spinner"></div>
+            <span>加载统计数据...</span>
+          </div>
+          <div v-else class="stats-grid">
             <div class="stat-card" v-if="currentUser.role === 'admin'">
               <div class="stat-value">{{ stats.totalUsers }}</div>
               <div class="stat-label">总用户数</div>
@@ -213,166 +267,189 @@
           </div>
         </div>
 
-        <!-- 用户管理 -->
         <div v-if="activeMenu === 'users' && currentUser.role === 'admin'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">用户列表</h3>
               <button class="btn-secondary" @click="showAddUserModal = true">添加用户</button>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>用户名</th>
-                  <th>姓名</th>
-                  <th>角色</th>
-                  <th>班级</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in users" :key="user.id">
-                  <td>{{ user.id }}</td>
-                  <td>{{ user.username }}</td>
-                  <td>{{ user.name }}</td>
-                  <td><span :class="'status-badge status-' + (user.role === 'admin' ? 'approved' : user.role === 'teacher' ? 'available' : 'pending')">{{ getRoleName(user.role) }}</span></td>
-                  <td>{{ user.class_name || '-' }}</td>
-                  <td>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editUser(user)">编辑</button>
-                    <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteUser(user.id)">删除</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="users.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无用户数据</p>
+            <div v-if="loading.users" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载用户数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>姓名</th>
+                    <th>角色</th>
+                    <th>班级</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="user in users" :key="user.id">
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.name }}</td>
+                    <td><span :class="'status-badge status-' + (user.role === 'admin' ? 'approved' : user.role === 'teacher' ? 'available' : 'pending')">{{ getRoleName(user.role) }}</span></td>
+                    <td>{{ user.class_name || '-' }}</td>
+                    <td>
+                      <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editUser(user)">编辑</button>
+                      <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteUser(user.id)">删除</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="users.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无用户数据</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 班级管理 -->
         <div v-if="activeMenu === 'classes' && currentUser.role === 'admin'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">班级列表</h3>
               <button class="btn-secondary" @click="showAddClassModal = true">添加班级</button>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>班级名称</th>
-                  <th>创建时间</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="cls in classes" :key="cls.id">
-                  <td>{{ cls.id }}</td>
-                  <td>{{ cls.class_name }}</td>
-                  <td>{{ cls.created_at }}</td>
-                  <td>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editClass(cls)">编辑</button>
-                    <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteClass(cls.id)">删除</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="classes.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无班级数据</p>
+            <div v-if="loading.classes" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载班级数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>班级名称</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="cls in classes" :key="cls.id">
+                    <td>{{ cls.id }}</td>
+                    <td>{{ cls.class_name }}</td>
+                    <td>{{ cls.created_at }}</td>
+                    <td>
+                      <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editClass(cls)">编辑</button>
+                      <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteClass(cls.id)">删除</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="classes.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无班级数据</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 课题管理 -->
         <div v-if="activeMenu === 'topics'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">{{ currentUser.role === 'student' ? '可选课题' : '课题列表' }}</h3>
               <button v-if="currentUser.role !== 'student'" class="btn-secondary" @click="showAddTopicModal = true">添加课题</button>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>课题名称</th>
-                  <th>指导教师</th>
-                  <th>状态</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="topic in topics" :key="topic.id">
-                  <td>{{ topic.id }}</td>
-                  <td>{{ topic.title }}</td>
-                  <td>{{ topic.teacher_name }}</td>
-                  <td><span :class="'status-badge status-' + topic.status">{{ getStatusName(topic.status) }}</span></td>
-                  <td>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="viewTopic(topic)">查看</button>
-                    <button v-if="currentUser.role !== 'student'" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editTopic(topic)">编辑</button>
-                    <button v-if="currentUser.role === 'student' && topic.status === 'available'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="selectTopic(topic)">选题</button>
-                    <button v-if="currentUser.role !== 'student'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteTopic(topic.id)">删除</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="topics.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无课题数据</p>
+            <div v-if="loading.topics" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载课题数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>课题名称</th>
+                    <th>指导教师</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="topic in topics" :key="topic.id">
+                    <td>{{ topic.id }}</td>
+                    <td>{{ topic.title }}</td>
+                    <td>{{ topic.teacher_name }}</td>
+                    <td><span :class="'status-badge status-' + topic.status">{{ getStatusName(topic.status) }}</span></td>
+                    <td>
+                      <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="viewTopic(topic)">查看</button>
+                      <button v-if="currentUser.role !== 'student'" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editTopic(topic)">编辑</button>
+                      <button v-if="currentUser.role === 'student' && topic.status === 'available'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="selectTopic(topic)">选题</button>
+                      <button v-if="currentUser.role !== 'student'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteTopic(topic.id)">删除</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="topics.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无课题数据</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 选题审核 -->
         <div v-if="activeMenu === 'selections'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">选题列表</h3>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>学生姓名</th>
-                  <th>班级</th>
-                  <th>课题名称</th>
-                  <th>指导教师</th>
-                  <th>状态</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="selection in selections" :key="selection.id">
-                  <td>{{ selection.id }}</td>
-                  <td>{{ selection.student_name }}</td>
-                  <td>{{ selection.class_name }}</td>
-                  <td>{{ selection.topic_title }}</td>
-                  <td>{{ selection.teacher_name }}</td>
-                  <td><span :class="'status-badge status-' + selection.status">{{ getSelectionStatusName(selection.status) }}</span></td>
-                  <td>
-                    <button v-if="selection.status === 'pending' && currentUser.role !== 'student'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="approveSelection(selection.id)">通过</button>
-                    <button v-if="selection.status === 'pending' && currentUser.role !== 'student'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="rejectSelection(selection.id)">拒绝</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="selections.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无选题数据</p>
+            <div v-if="loading.selections" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载选题数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>学生姓名</th>
+                    <th>班级</th>
+                    <th>课题名称</th>
+                    <th>指导教师</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="selection in selections" :key="selection.id">
+                    <td>{{ selection.id }}</td>
+                    <td>{{ selection.student_name }}</td>
+                    <td>{{ selection.class_name }}</td>
+                    <td>{{ selection.topic_title }}</td>
+                    <td>{{ selection.teacher_name }}</td>
+                    <td><span :class="'status-badge status-' + selection.status">{{ getSelectionStatusName(selection.status) }}</span></td>
+                    <td>
+                      <button v-if="selection.status === 'pending' && currentUser.role !== 'student'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="approveSelection(selection.id)">通过</button>
+                      <button v-if="selection.status === 'pending' && currentUser.role !== 'student'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="rejectSelection(selection.id)">拒绝</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="selections.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无选题数据</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 我的选题 -->
         <div v-if="activeMenu === 'mySelection' && currentUser.role === 'student'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">我的选题</h3>
             </div>
-            <div v-if="mySelection">
+            <div v-if="loading.selections" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载选题数据...</span>
+            </div>
+            <div v-else-if="mySelection">
               <table class="table">
                 <thead>
                   <tr>
@@ -399,94 +476,103 @@
           </div>
         </div>
 
-        <!-- 进度管理 -->
         <div v-if="activeMenu === 'progresses'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">{{ currentUser.role === 'student' ? '我的进度' : '进度列表' }}</h3>
               <button v-if="currentUser.role === 'student'" class="btn-secondary" @click="showAddProgressModal = true">提交进度</button>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th v-if="currentUser.role !== 'student'">学生姓名</th>
-                  <th>阶段</th>
-                  <th>状态</th>
-                  <th>提交时间</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="progress in progresses" :key="progress.id">
-                  <td>{{ progress.id }}</td>
-                  <td v-if="currentUser.role !== 'student'">{{ progress.student_name }}</td>
-                  <td>{{ getStageName(progress.stage) }}</td>
-                  <td><span :class="'status-badge status-' + progress.status">{{ getProgressStatusName(progress.status) }}</span></td>
-                  <td>{{ progress.created_at }}</td>
-                  <td>
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="viewProgress(progress)">查看</button>
-                    <button v-if="progress.status === 'pending' && currentUser.role === 'teacher'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="approveProgress(progress.id)">通过</button>
-                    <button v-if="progress.status === 'pending' && currentUser.role === 'teacher'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="showFeedbackModal = true; feedbackProgressId = progress.id">反馈</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="progresses.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无进度数据</p>
+            <div v-if="loading.progresses" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载进度数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th v-if="currentUser.role !== 'student'">学生姓名</th>
+                    <th>阶段</th>
+                    <th>状态</th>
+                    <th>提交时间</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="progress in progresses" :key="progress.id">
+                    <td>{{ progress.id }}</td>
+                    <td v-if="currentUser.role !== 'student'">{{ progress.student_name }}</td>
+                    <td>{{ getStageName(progress.stage) }}</td>
+                    <td><span :class="'status-badge status-' + progress.status">{{ getProgressStatusName(progress.status) }}</span></td>
+                    <td>{{ progress.created_at }}</td>
+                    <td>
+                      <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="viewProgress(progress)">查看</button>
+                      <button v-if="progress.status === 'pending' && currentUser.role === 'teacher'" class="btn-success" style="padding: 5px 10px; font-size: 12px;" @click="approveProgress(progress.id)">通过</button>
+                      <button v-if="progress.status === 'pending' && currentUser.role === 'teacher'" class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="showFeedbackModal = true; feedbackProgressId = progress.id">反馈</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="progresses.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无进度数据</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 成绩管理 -->
         <div v-if="activeMenu === 'scores'">
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">{{ currentUser.role === 'student' ? '我的成绩' : '成绩列表' }}</h3>
               <button v-if="currentUser.role === 'teacher'" class="btn-secondary" @click="showAddScoreModal = true">添加成绩</button>
             </div>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th v-if="currentUser.role !== 'student'">学生姓名</th>
-                  <th v-if="currentUser.role !== 'student'">班级</th>
-                  <th>课题名称</th>
-                  <th>开题成绩</th>
-                  <th>中期成绩</th>
-                  <th>终期成绩</th>
-                  <th>平均分</th>
-                  <th v-if="currentUser.role === 'teacher'">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="score in scores" :key="score.id">
-                  <td>{{ score.id }}</td>
-                  <td v-if="currentUser.role !== 'student'">{{ score.student_name }}</td>
-                  <td v-if="currentUser.role !== 'student'">{{ score.class_name }}</td>
-                  <td>{{ score.topic_title }}</td>
-                  <td>{{ score.proposal_score !== null ? score.proposal_score : '-' }}</td>
-                  <td>{{ score.midterm_score !== null ? score.midterm_score : '-' }}</td>
-                  <td>{{ score.final_score !== null ? score.final_score : '-' }}</td>
-                  <td><strong>{{ score.total_score !== null ? score.total_score.toFixed(1) : '-' }}</strong></td>
-                  <td v-if="currentUser.role === 'teacher'">
-                    <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editScore(score)">编辑</button>
-                    <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteScore(score.id)">删除</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="scores.length === 0" class="empty-state">
-              <div class="empty-state-icon">📭</div>
-              <p>暂无成绩数据</p>
+            <div v-if="loading.scores" class="page-loading">
+              <div class="small-spinner"></div>
+              <span>加载成绩数据...</span>
+            </div>
+            <div v-else>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th v-if="currentUser.role !== 'student'">学生姓名</th>
+                    <th v-if="currentUser.role !== 'student'">班级</th>
+                    <th>课题名称</th>
+                    <th>开题成绩</th>
+                    <th>中期成绩</th>
+                    <th>终期成绩</th>
+                    <th>平均分</th>
+                    <th v-if="currentUser.role === 'teacher'">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="score in scores" :key="score.id">
+                    <td>{{ score.id }}</td>
+                    <td v-if="currentUser.role !== 'student'">{{ score.student_name }}</td>
+                    <td v-if="currentUser.role !== 'student'">{{ score.class_name }}</td>
+                    <td>{{ score.topic_title }}</td>
+                    <td>{{ score.proposal_score !== null ? score.proposal_score : '-' }}</td>
+                    <td>{{ score.midterm_score !== null ? score.midterm_score : '-' }}</td>
+                    <td>{{ score.final_score !== null ? score.final_score : '-' }}</td>
+                    <td><strong>{{ score.total_score !== null ? score.total_score.toFixed(1) : '-' }}</strong></td>
+                    <td v-if="currentUser.role === 'teacher'">
+                      <button class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" @click="editScore(score)">编辑</button>
+                      <button class="btn-danger" style="padding: 5px 10px; font-size: 12px;" @click="deleteScore(score.id)">删除</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-if="scores.length === 0" class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <p>暂无成绩数据</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 添加用户模态框 -->
     <div v-if="showAddUserModal" class="modal-overlay" @click.self="showAddUserModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -521,12 +607,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showAddUserModal = false; resetUserForm()">取消</button>
-          <button class="btn-secondary" @click="saveUser()">保存</button>
+          <button class="btn-secondary" @click="saveUser()" :disabled="saving.user">
+            {{ saving.user ? '保存中...' : '保存' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 添加班级模态框 -->
     <div v-if="showAddClassModal" class="modal-overlay" @click.self="showAddClassModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -541,12 +628,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showAddClassModal = false; resetClassForm()">取消</button>
-          <button class="btn-secondary" @click="saveClass()">保存</button>
+          <button class="btn-secondary" @click="saveClass()" :disabled="saving.class">
+            {{ saving.class ? '保存中...' : '保存' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 添加课题模态框 -->
     <div v-if="showAddTopicModal" class="modal-overlay" @click.self="showAddTopicModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -575,12 +663,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showAddTopicModal = false; resetTopicForm()">取消</button>
-          <button class="btn-secondary" @click="saveTopic()">保存</button>
+          <button class="btn-secondary" @click="saveTopic()" :disabled="saving.topic">
+            {{ saving.topic ? '保存中...' : '保存' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 查看课题模态框 -->
     <div v-if="showViewTopicModal" class="modal-overlay" @click.self="showViewTopicModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -611,7 +700,6 @@
       </div>
     </div>
 
-    <!-- 提交进度模态框 -->
     <div v-if="showAddProgressModal" class="modal-overlay" @click.self="showAddProgressModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -634,12 +722,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showAddProgressModal = false; resetProgressForm()">取消</button>
-          <button class="btn-secondary" @click="saveProgress()">提交</button>
+          <button class="btn-secondary" @click="saveProgress()" :disabled="saving.progress">
+            {{ saving.progress ? '提交中...' : '提交' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 查看进度模态框 -->
     <div v-if="showViewProgressModal" class="modal-overlay" @click.self="showViewProgressModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -674,7 +763,6 @@
       </div>
     </div>
 
-    <!-- 反馈模态框 -->
     <div v-if="showFeedbackModal" class="modal-overlay" @click.self="showFeedbackModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -689,12 +777,13 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showFeedbackModal = false">取消</button>
-          <button class="btn-secondary" @click="submitFeedback()">提交反馈</button>
+          <button class="btn-secondary" @click="submitFeedback()" :disabled="saving.feedback">
+            {{ saving.feedback ? '提交中...' : '提交反馈' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 添加成绩模态框 -->
     <div v-if="showAddScoreModal" class="modal-overlay" @click.self="showAddScoreModal = false">
       <div class="modal">
         <div class="modal-header">
@@ -731,7 +820,9 @@
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="showAddScoreModal = false; resetScoreForm()">取消</button>
-          <button class="btn-secondary" @click="saveScore()">保存</button>
+          <button class="btn-secondary" @click="saveScore()" :disabled="saving.score">
+            {{ saving.score ? '保存中...' : '保存' }}
+          </button>
         </div>
       </div>
     </div>
@@ -741,6 +832,42 @@
     const { createApp, ref, computed, onMounted, watch } = Vue;
 
     const API_BASE = 'http://localhost:3000/api';
+    
+    const CACHE_TTL = 60000;
+    const cache = new Map();
+    
+    const getCacheKey = (url, params = {}) => {
+      return `${url}?${new URLSearchParams(params).toString()}`;
+    };
+    
+    const getFromCache = (key) => {
+      const cached = cache.get(key);
+      if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+        return cached.data;
+      }
+      cache.delete(key);
+      return null;
+    };
+    
+    const setToCache = (key, data) => {
+      cache.set(key, { data, timestamp: Date.now() });
+    };
+    
+    const clearCache = (prefix = '') => {
+      for (const key of cache.keys()) {
+        if (key.startsWith(prefix)) {
+          cache.delete(key);
+        }
+      }
+    };
+
+    const debounce = (fn, delay) => {
+      let timer = null;
+      return function(...args) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    };
 
     createApp({
       setup() {
@@ -748,6 +875,28 @@
         const activeMenu = ref('dashboard');
         const loginForm = ref({ username: '', password: '' });
         const loginError = ref('');
+        
+        const globalLoading = ref(false);
+        const loginLoading = ref(false);
+        
+        const loading = ref({
+          dashboard: false,
+          users: false,
+          classes: false,
+          topics: false,
+          selections: false,
+          progresses: false,
+          scores: false
+        });
+        
+        const saving = ref({
+          user: false,
+          class: false,
+          topic: false,
+          progress: false,
+          feedback: false,
+          score: false
+        });
 
         const users = ref([]);
         const classes = ref([]);
@@ -829,17 +978,38 @@
           };
           return titles[activeMenu.value] || '首页';
         };
+        
+        const apiGet = async (url, params = {}, useCache = true) => {
+          const cacheKey = getCacheKey(url, params);
+          
+          if (useCache) {
+            const cached = getFromCache(cacheKey);
+            if (cached) {
+              return cached;
+            }
+          }
+          
+          const response = await axios.get(url, { params });
+          setToCache(cacheKey, response.data);
+          return response.data;
+        };
 
         const handleLogin = async () => {
+          if (loginLoading.value) return;
+          
           loginError.value = '';
+          loginLoading.value = true;
+          
           try {
             const response = await axios.post(`${API_BASE}/auth/login`, loginForm.value);
             currentUser.value = response.data.user;
             localStorage.setItem('currentUser', JSON.stringify(currentUser.value));
             loginForm.value = { username: '', password: '' };
-            loadData();
+            loadDataForMenu('dashboard');
           } catch (error) {
             loginError.value = error.response?.data?.message || '登录失败';
+          } finally {
+            loginLoading.value = false;
           }
         };
 
@@ -847,6 +1017,18 @@
           currentUser.value = null;
           localStorage.removeItem('currentUser');
           activeMenu.value = 'dashboard';
+          cache.clear();
+          
+          users.value = [];
+          classes.value = [];
+          topics.value = [];
+          selections.value = [];
+          progresses.value = [];
+          scores.value = [];
+          teachers.value = [];
+          students.value = [];
+          myTopics.value = [];
+          mySelection.value = null;
         };
 
         const resetUserForm = () => {
@@ -872,98 +1054,189 @@
           scoreForm.value = { student_id: null, topic_id: null, proposal_score: null, midterm_score: null, final_score: null };
           editingScore.value = null;
         };
-
-        const loadUsers = async () => {
+        
+        const loadUsers = async (force = false) => {
+          if (loading.value.users) return;
+          
+          loading.value.users = true;
           try {
-            const response = await axios.get(`${API_BASE}/users`);
-            users.value = response.data;
-            teachers.value = response.data.filter(u => u.role === 'teacher');
-            students.value = response.data.filter(u => u.role === 'student');
-            stats.value.totalUsers = response.data.length;
+            const data = await apiGet(`${API_BASE}/users`, {}, !force);
+            users.value = data;
+            teachers.value = data.filter(u => u.role === 'teacher');
+            students.value = data.filter(u => u.role === 'student');
+            stats.value.totalUsers = data.length;
           } catch (error) {
             console.error('加载用户失败:', error);
+          } finally {
+            loading.value.users = false;
           }
         };
 
-        const loadClasses = async () => {
+        const loadClasses = async (force = false) => {
+          if (loading.value.classes) return;
+          
+          loading.value.classes = true;
           try {
-            const response = await axios.get(`${API_BASE}/classes`);
-            classes.value = response.data;
+            classes.value = await apiGet(`${API_BASE}/classes`, {}, !force);
           } catch (error) {
             console.error('加载班级失败:', error);
+          } finally {
+            loading.value.classes = false;
           }
         };
 
-        const loadTopics = async () => {
+        const loadTopics = async (force = false) => {
+          if (loading.value.topics) return;
+          
+          loading.value.topics = true;
           try {
-            let url = `${API_BASE}/topics`;
+            let params = {};
             if (currentUser.value?.role === 'teacher') {
-              url += `?teacher_id=${currentUser.value.id}`;
+              params.teacher_id = currentUser.value.id;
             }
-            const response = await axios.get(url);
-            topics.value = response.data;
-            myTopics.value = response.data;
-            stats.value.totalTopics = response.data.length;
+            
+            const data = await apiGet(`${API_BASE}/topics`, params, !force);
+            topics.value = data;
+            myTopics.value = data;
+            stats.value.totalTopics = data.length;
           } catch (error) {
             console.error('加载课题失败:', error);
+          } finally {
+            loading.value.topics = false;
           }
         };
 
-        const loadSelections = async () => {
+        const loadSelections = async (force = false) => {
+          if (loading.value.selections) return;
+          
+          loading.value.selections = true;
           try {
-            const response = await axios.get(`${API_BASE}/selections`);
-            selections.value = response.data;
-            stats.value.totalSelections = response.data.length;
+            const data = await apiGet(`${API_BASE}/selections`, {}, !force);
+            selections.value = data;
+            stats.value.totalSelections = data.length;
             
             if (currentUser.value?.role === 'student') {
-              mySelection.value = response.data.find(s => s.student_id === currentUser.value.id && ['pending', 'approved'].includes(s.status)) || null;
+              mySelection.value = data.find(s => s.student_id === currentUser.value.id && ['pending', 'approved'].includes(s.status)) || null;
             }
           } catch (error) {
             console.error('加载选题失败:', error);
+          } finally {
+            loading.value.selections = false;
           }
         };
 
-        const loadProgresses = async () => {
+        const loadProgresses = async (force = false) => {
+          if (loading.value.progresses) return;
+          
+          loading.value.progresses = true;
           try {
-            let url = `${API_BASE}/progresses`;
+            let params = {};
             if (currentUser.value?.role === 'student') {
-              url += `?student_id=${currentUser.value.id}`;
+              params.student_id = currentUser.value.id;
             }
-            const response = await axios.get(url);
-            progresses.value = response.data;
-            stats.value.pendingProgresses = response.data.filter(p => p.status === 'pending').length;
+            
+            const data = await apiGet(`${API_BASE}/progresses`, params, !force);
+            progresses.value = data;
+            stats.value.pendingProgresses = data.filter(p => p.status === 'pending').length;
           } catch (error) {
             console.error('加载进度失败:', error);
+          } finally {
+            loading.value.progresses = false;
           }
         };
 
-        const loadScores = async () => {
+        const loadScores = async (force = false) => {
+          if (loading.value.scores) return;
+          
+          loading.value.scores = true;
           try {
-            let url = `${API_BASE}/scores`;
+            let params = {};
             if (currentUser.value?.role === 'student') {
-              url += `?student_id=${currentUser.value.id}`;
+              params.student_id = currentUser.value.id;
             }
-            const response = await axios.get(url);
-            scores.value = response.data;
+            
+            scores.value = await apiGet(`${API_BASE}/scores`, params, !force);
           } catch (error) {
             console.error('加载成绩失败:', error);
+          } finally {
+            loading.value.scores = false;
+          }
+        };
+        
+        const loadDashboardData = async () => {
+          if (loading.value.dashboard) return;
+          
+          loading.value.dashboard = true;
+          try {
+            const promises = [];
+            
+            if (currentUser.value.role === 'admin') {
+              promises.push(loadUsers());
+              promises.push(loadClasses());
+            }
+            
+            promises.push(loadTopics());
+            promises.push(loadSelections());
+            promises.push(loadProgresses());
+            
+            await Promise.all(promises);
+          } catch (error) {
+            console.error('加载仪表盘数据失败:', error);
+          } finally {
+            loading.value.dashboard = false;
           }
         };
 
-        const loadData = () => {
+        const loadDataForMenu = (menu) => {
           if (!currentUser.value) return;
           
-          if (currentUser.value.role === 'admin') {
-            loadUsers();
-            loadClasses();
+          switch (menu) {
+            case 'dashboard':
+              loadDashboardData();
+              break;
+            case 'users':
+              if (currentUser.value.role === 'admin') {
+                loadUsers();
+              }
+              break;
+            case 'classes':
+              if (currentUser.value.role === 'admin') {
+                loadClasses();
+              }
+              break;
+            case 'topics':
+              loadTopics();
+              if (currentUser.value.role === 'admin') {
+                loadUsers();
+              }
+              break;
+            case 'selections':
+            case 'mySelection':
+              loadSelections();
+              break;
+            case 'progresses':
+              loadProgresses();
+              break;
+            case 'scores':
+              loadScores();
+              if (currentUser.value.role === 'teacher') {
+                loadUsers();
+                loadTopics();
+              }
+              break;
           }
-          loadTopics();
-          loadSelections();
-          loadProgresses();
-          loadScores();
         };
+        
+        const switchMenu = debounce((menu) => {
+          if (activeMenu.value === menu) return;
+          activeMenu.value = menu;
+          loadDataForMenu(menu);
+        }, 100);
 
         const saveUser = async () => {
+          if (saving.value.user) return;
+          
+          saving.value.user = true;
           try {
             if (editingUser.value) {
               await axios.put(`${API_BASE}/users/${editingUser.value.id}`, userForm.value);
@@ -972,9 +1245,12 @@
             }
             showAddUserModal.value = false;
             resetUserForm();
-            loadUsers();
+            clearCache(`${API_BASE}/users`);
+            loadUsers(true);
           } catch (error) {
             alert(error.response?.data?.message || '保存失败');
+          } finally {
+            saving.value.user = false;
           }
         };
 
@@ -988,13 +1264,17 @@
           if (!confirm('确定要删除该用户吗？')) return;
           try {
             await axios.delete(`${API_BASE}/users/${id}`);
-            loadUsers();
+            clearCache(`${API_BASE}/users`);
+            loadUsers(true);
           } catch (error) {
             alert(error.response?.data?.message || '删除失败');
           }
         };
 
         const saveClass = async () => {
+          if (saving.value.class) return;
+          
+          saving.value.class = true;
           try {
             if (editingClass.value) {
               await axios.put(`${API_BASE}/classes/${editingClass.value.id}`, classForm.value);
@@ -1003,9 +1283,12 @@
             }
             showAddClassModal.value = false;
             resetClassForm();
-            loadClasses();
+            clearCache(`${API_BASE}/classes`);
+            loadClasses(true);
           } catch (error) {
             alert(error.response?.data?.message || '保存失败');
+          } finally {
+            saving.value.class = false;
           }
         };
 
@@ -1019,13 +1302,17 @@
           if (!confirm('确定要删除该班级吗？')) return;
           try {
             await axios.delete(`${API_BASE}/classes/${id}`);
-            loadClasses();
+            clearCache(`${API_BASE}/classes`);
+            loadClasses(true);
           } catch (error) {
             alert(error.response?.data?.message || '删除失败');
           }
         };
 
         const saveTopic = async () => {
+          if (saving.value.topic) return;
+          
+          saving.value.topic = true;
           try {
             const data = { ...topicForm.value };
             if (currentUser.value?.role === 'teacher') {
@@ -1038,9 +1325,12 @@
             }
             showAddTopicModal.value = false;
             resetTopicForm();
-            loadTopics();
+            clearCache(`${API_BASE}/topics`);
+            loadTopics(true);
           } catch (error) {
             alert(error.response?.data?.message || '保存失败');
+          } finally {
+            saving.value.topic = false;
           }
         };
 
@@ -1059,7 +1349,8 @@
           if (!confirm('确定要删除该课题吗？')) return;
           try {
             await axios.delete(`${API_BASE}/topics/${id}`);
-            loadTopics();
+            clearCache(`${API_BASE}/topics`);
+            loadTopics(true);
           } catch (error) {
             alert(error.response?.data?.message || '删除失败');
           }
@@ -1073,7 +1364,8 @@
               topic_id: topic.id
             });
             alert('选题申请已提交，请等待审核');
-            loadSelections();
+            clearCache(`${API_BASE}/selections`);
+            loadSelections(true);
           } catch (error) {
             alert(error.response?.data?.message || '选题失败');
           }
@@ -1083,7 +1375,8 @@
           if (!confirm('确定要通过该选题申请吗？')) return;
           try {
             await axios.put(`${API_BASE}/selections/${id}`, { status: 'approved' });
-            loadSelections();
+            clearCache(`${API_BASE}/selections`);
+            loadSelections(true);
           } catch (error) {
             alert(error.response?.data?.message || '操作失败');
           }
@@ -1093,7 +1386,8 @@
           if (!confirm('确定要拒绝该选题申请吗？')) return;
           try {
             await axios.put(`${API_BASE}/selections/${id}`, { status: 'rejected' });
-            loadSelections();
+            clearCache(`${API_BASE}/selections`);
+            loadSelections(true);
           } catch (error) {
             alert(error.response?.data?.message || '操作失败');
           }
@@ -1104,6 +1398,9 @@
             alert('您还没有选题，无法提交进度');
             return;
           }
+          if (saving.value.progress) return;
+          
+          saving.value.progress = true;
           try {
             await axios.post(`${API_BASE}/progresses`, {
               student_id: currentUser.value.id,
@@ -1113,9 +1410,12 @@
             });
             showAddProgressModal.value = false;
             resetProgressForm();
-            loadProgresses();
+            clearCache(`${API_BASE}/progresses`);
+            loadProgresses(true);
           } catch (error) {
             alert(error.response?.data?.message || '提交失败');
+          } finally {
+            saving.value.progress = false;
           }
         };
 
@@ -1128,7 +1428,8 @@
           if (!confirm('确定要通过该进度吗？')) return;
           try {
             await axios.put(`${API_BASE}/progresses/${id}`, { status: 'approved' });
-            loadProgresses();
+            clearCache(`${API_BASE}/progresses`);
+            loadProgresses(true);
           } catch (error) {
             alert(error.response?.data?.message || '操作失败');
           }
@@ -1139,6 +1440,9 @@
             alert('请输入反馈内容');
             return;
           }
+          if (saving.value.feedback) return;
+          
+          saving.value.feedback = true;
           try {
             await axios.put(`${API_BASE}/progresses/${feedbackProgressId.value}`, { 
               status: 'rejected',
@@ -1146,13 +1450,19 @@
             });
             showFeedbackModal.value = false;
             feedbackContent.value = '';
-            loadProgresses();
+            clearCache(`${API_BASE}/progresses`);
+            loadProgresses(true);
           } catch (error) {
             alert(error.response?.data?.message || '操作失败');
+          } finally {
+            saving.value.feedback = false;
           }
         };
 
         const saveScore = async () => {
+          if (saving.value.score) return;
+          
+          saving.value.score = true;
           try {
             if (editingScore.value) {
               await axios.put(`${API_BASE}/scores/${editingScore.value.id}`, scoreForm.value);
@@ -1161,9 +1471,12 @@
             }
             showAddScoreModal.value = false;
             resetScoreForm();
-            loadScores();
+            clearCache(`${API_BASE}/scores`);
+            loadScores(true);
           } catch (error) {
             alert(error.response?.data?.message || '保存失败');
+          } finally {
+            saving.value.score = false;
           }
         };
 
@@ -1183,7 +1496,8 @@
           if (!confirm('确定要删除该成绩吗？')) return;
           try {
             await axios.delete(`${API_BASE}/scores/${id}`);
-            loadScores();
+            clearCache(`${API_BASE}/scores`);
+            loadScores(true);
           } catch (error) {
             alert(error.response?.data?.message || '删除失败');
           }
@@ -1193,12 +1507,8 @@
           const savedUser = localStorage.getItem('currentUser');
           if (savedUser) {
             currentUser.value = JSON.parse(savedUser);
-            loadData();
+            loadDataForMenu('dashboard');
           }
-        });
-
-        watch(activeMenu, () => {
-          loadData();
         });
 
         return {
@@ -1206,6 +1516,10 @@
           activeMenu,
           loginForm,
           loginError,
+          globalLoading,
+          loginLoading,
+          loading,
+          saving,
           users,
           classes,
           topics,

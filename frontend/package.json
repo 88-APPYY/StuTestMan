@@ -1,0 +1,12 @@
+{
+  "name": "student-thesis-management-frontend",
+  "version": "1.0.0",
+  "description": "学生毕设管理系统前端",
+  "scripts": {
+    "dev": "npx serve -l 8080",
+    "install-deps": "node scripts/install-deps.js"
+  },
+  "devDependencies": {
+    "serve": "^14.2.1"
+  }
+}
