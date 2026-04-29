@@ -70,7 +70,6 @@ router.post('/', (req, res) => {
     'INSERT INTO progresses (student_id, topic_id, stage, content, status) VALUES (?, ?, ?, ?, ?)'
   ).run(student_id, topic_id, stage, content || '', 'pending');
 
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '进度提交成功' });
 });
 
@@ -109,7 +108,6 @@ router.put('/:id', (req, res) => {
     return res.status(404).json({ message: '进度记录不存在' });
   }
   
-  db.save();
   res.json({ message: '进度更新成功' });
 });
 
@@ -123,7 +121,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '进度记录不存在' });
   }
   
-  db.save();
   res.json({ message: '进度删除成功' });
 });
 

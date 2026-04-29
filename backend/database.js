@@ -5,6 +5,10 @@ const path = require('path');
 let db = null;
 const dbPath = path.join(__dirname, 'database.db');
 
+let saveTimeout = null;
+const SAVE_DEBOUNCE_MS = 500;
+let pendingSave = false;
+
 const DatabaseWrapper = function(sqlDb) {
   this.db = sqlDb;
   
@@ -21,6 +25,11 @@ const DatabaseWrapper = function(sqlDb) {
           const lastInsertRowid = self.db.exec('SELECT last_insert_rowid() as id')[0]?.values[0][0] || 0;
           const changes = self.db.getRowsModified();
           stmt.free();
+          
+          if (changes > 0) {
+            self.scheduleSave();
+          }
+          
           return { lastInsertRowid, changes };
         } catch (e) {
           console.error('SQL Error:', e.message);
@@ -76,13 +85,80 @@ const DatabaseWrapper = function(sqlDb) {
   
   this.exec = function(sql) {
     this.db.run(sql);
+    this.scheduleSave();
+  };
+  
+  this.scheduleSave = function() {
+    pendingSave = true;
+    
+    if (saveTimeout) {
+      clearTimeout(saveTimeout);
+    }
+    
+    saveTimeout = setTimeout(() => {
+      this.save();
+    }, SAVE_DEBOUNCE_MS);
   };
   
   this.save = function() {
-    const data = this.db.export();
-    const buffer = Buffer.from(data);
-    fs.writeFileSync(dbPath, buffer);
+    if (!pendingSave && saveTimeout === null) {
+      return;
+    }
+    
+    if (saveTimeout) {
+      clearTimeout(saveTimeout);
+      saveTimeout = null;
+    }
+    
+    try {
+      const data = this.db.export();
+      const buffer = Buffer.from(data);
+      fs.writeFileSync(dbPath, buffer);
+      pendingSave = false;
+    } catch (e) {
+      console.error('保存数据库失败:', e.message);
+      throw e;
+    }
   };
+  
+  this.forceSave = function() {
+    this.save();
+  };
+};
+
+const createIndexes = (sqlDb) => {
+  console.log('创建数据库索引...');
+  
+  const indexes = [
+    'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
+    'CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)',
+    'CREATE INDEX IF NOT EXISTS idx_users_class_name ON users(class_name)',
+    
+    'CREATE INDEX IF NOT EXISTS idx_topics_teacher_id ON topics(teacher_id)',
+    'CREATE INDEX IF NOT EXISTS idx_topics_status ON topics(status)',
+    
+    'CREATE INDEX IF NOT EXISTS idx_selections_student_id ON selections(student_id)',
+    'CREATE INDEX IF NOT EXISTS idx_selections_topic_id ON selections(topic_id)',
+    'CREATE INDEX IF NOT EXISTS idx_selections_status ON selections(status)',
+    
+    'CREATE INDEX IF NOT EXISTS idx_progresses_student_id ON progresses(student_id)',
+    'CREATE INDEX IF NOT EXISTS idx_progresses_topic_id ON progresses(topic_id)',
+    'CREATE INDEX IF NOT EXISTS idx_progresses_status ON progresses(status)',
+    'CREATE INDEX IF NOT EXISTS idx_progresses_stage ON progresses(stage)',
+    
+    'CREATE INDEX IF NOT EXISTS idx_scores_student_id ON scores(student_id)',
+    'CREATE INDEX IF NOT EXISTS idx_scores_topic_id ON scores(topic_id)'
+  ];
+  
+  indexes.forEach(index => {
+    try {
+      sqlDb.run(index);
+    } catch (e) {
+      console.warn('创建索引失败:', index, e.message);
+    }
+  });
+  
+  console.log('数据库索引创建完成');
 };
 
 const initDatabase = async () => {
@@ -91,6 +167,7 @@ const initDatabase = async () => {
   if (fs.existsSync(dbPath)) {
     const fileBuffer = fs.readFileSync(dbPath);
     const sqlDb = new SQL.Database(fileBuffer);
+    createIndexes(sqlDb);
     db = new DatabaseWrapper(sqlDb);
   } else {
     const sqlDb = new SQL.Database();
@@ -157,10 +234,27 @@ const initDatabase = async () => {
       );
     `);
     
-    db.save();
+    createIndexes(sqlDb);
+    db.forceSave();
   }
   
   console.log('成功连接到SQLite数据库');
+  
+  process.on('SIGINT', () => {
+    console.log('\n正在保存数据库...');
+    if (db) {
+      db.forceSave();
+    }
+    process.exit(0);
+  });
+  
+  process.on('SIGTERM', () => {
+    console.log('\n正在保存数据库...');
+    if (db) {
+      db.forceSave();
+    }
+    process.exit(0);
+  });
 };
 
 module.exports = {

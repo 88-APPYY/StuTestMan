@@ -78,7 +78,6 @@ router.post('/', (req, res) => {
     'INSERT INTO selections (student_id, topic_id, status) VALUES (?, ?, ?)'
   ).run(student_id, topic_id, 'pending');
 
-  db.save();
   res.status(201).json({ id: result.lastInsertRowid, message: '选题提交成功' });
 });
 
@@ -97,7 +96,6 @@ router.put('/:id', (req, res) => {
     return res.status(404).json({ message: '选题记录不存在' });
   }
   
-  db.save();
   res.json({ message: '选题状态更新成功' });
 });
 
@@ -111,7 +109,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ message: '选题记录不存在' });
   }
   
-  db.save();
   res.json({ message: '选题删除成功' });
 });
 

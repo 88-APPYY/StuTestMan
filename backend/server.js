@@ -57,7 +57,7 @@ const startServer = async () => {
       .run('student1', studentPassword, '李同学', 'student', '计算机1班');
     
     db.prepare('INSERT INTO classes (class_name) VALUES (?)').run('计算机1班');
-    db.save();
+    db.forceSave();
     
     console.log('默认账户已创建:');
     console.log('  管理员: admin / admin123');
